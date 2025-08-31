@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Weather Alert</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(to right, #6dd5ed, #2193b0);
+      color: white;
+      text-align: center;
+      padding: 50px;
+    }
+    .container {
+      max-width: 400px;
+      margin: auto;
+      background: rgba(0,0,0,0.4);
+      padding: 20px;
+      border-radius: 15px;
+    }
+    button {
+      padding: 10px 20px;
+      margin-top: 20px;
+      border: none;
+      border-radius: 5px;
+      background: #ff9800;
+      color: white;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #e68900;
+    }
+    .result {
+      margin-top: 20px;
+      font-size: 18px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🌦 Weather Alert System</h1>
+    <p>Click the button to check weather at your location.</p>
+    <button onclick="getLocation()">Check My Weather</button>
+    <div id="result" class="result"></div>
+  </div>
+
+  <script>
+    function getLocation() {
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(sendLocation, showError);
+      } else {
+        document.getElementById("result").innerText = "Geolocation not supported!";
+      }
+    }
+
+    function sendLocation(position) {
+      const lat = position.coords.latitude;
+      const lon = position.coords.longitude;
+
+      fetch("/check_weather", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ lat: lat, lon: lon })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.error) {
+          document.getElementById("result").innerText = data.error;
+        } else {
+          document.getElementById("result").innerHTML =
+            `📍 City: ${data.city} <br> 🌡 Temp: ${data.temp}°C <br> ⛅ Weather: ${data.weather}`;
+
+          if (data.alert) {
+            alert(data.alert);
+          }
+        }
+      })
+      .catch(err => console.error(err));
+    }
+
+    function showError(error) {
+      switch(error.code) {
+        case error.PERMISSION_DENIED:
+          document.getElementById("result").innerText = "❌ User denied location access.";
+          break;
+        case error.POSITION_UNAVAILABLE:
+          document.getElementById("result").innerText = "⚠️ Location unavailable.";
+          break;
+        case error.TIMEOUT:
+          document.getElementById("result").innerText = "⌛ Location request timed out.";
+          break;
+        default:
+          document.getElementById("result").innerText = "⚠️ Unknown error.";
+      }
+    }
+  </script>
+</body>
+</html>
